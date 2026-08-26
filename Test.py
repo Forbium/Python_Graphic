@@ -1,5 +1,6 @@
 import numpy as np
 import pygame
+import math
 from dataclasses import dataclass
 
 # --- НАСТРОЙКИ ОКНА ---
@@ -20,12 +21,26 @@ dot_x, dot_y = 0.0, 150.0
 speed = 120.0  # Скорость движения в пикселях за секунду
 
 
+
 @dataclass
 class Point:
   x: int = 0
   y: int = 0
+  z: int = 0
 
-  
+
+@dataclass
+class Camera:
+  x: int = 0
+  y: int = 0
+  z: int = 0
+  rx: int = 0
+  ry: int = 0
+  rz: int = 0
+  cd: int = 100
+
+
+cam = Camera()
 
 
 def line (a, b, color=(255, 255, 255)):
@@ -69,6 +84,41 @@ def triangle (a, b, c, color=(255, 255, 255)):
   line (b, c, color)
 
 
+
+
+def get2dPoint (a, cam):
+  dx = a.x - cam.x
+  dy = a.y - cam.y
+  dz = a.z - cam.z
+
+  rad_x = math.radians(-cam.rx)
+  rad_y = math.radians(-cam.ry)
+  rad_z = math.radians(-cam.rz)
+
+  cx, sx = math.cos(rad_x), math.sin(rad_x)
+  cy, sy = math.cos(rad_y), math.sin(rad_y)
+  cz, sz = math.cos(rad_z), math.sin(rad_z)
+
+
+  x1 = dx * cy + dz * sy
+  y1 = dy
+  z1 = -dx * sy + dz * cy
+
+  x2 = x1
+  y2 = y1 * cx - z1 * sx
+  z2 = y1 * sx + z1 * cx
+
+  x_local = x2 * cz - y2 * sz
+  y_local = x2 * sz + y2 * cz
+  z_local = z2
+
+
+  if z_local <= 1:
+    return None
+
+  screen_x = int(WIDTH/2 + (x_local * cam.cd) / z_local)
+  screen_y = int(HEIGHT/2 - (y_local * cam.cd) / z_local)
+  return Point(screen_x, screen_y)
 
 
 
@@ -127,6 +177,13 @@ while running:
   triangle(ta, tb, tc)
 
 
+
+  r = Point(1, 2, 5)
+  d2Point = get2dPoint(r, cam)
+  if d2Point is not None:
+    # Проверяем, что точка попала в границы окна 400х300
+    if 0 <= d2Point.x < WIDTH and 0 <= d2Point.y < HEIGHT:
+      pixel_buffer[d2Point.x, d2Point.y] = (255, 255, 255)
 
 
 
